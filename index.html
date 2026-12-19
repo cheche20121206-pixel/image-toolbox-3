@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 海报工作台 3.0</title>
+<meta name="claude:search" content="AI 海报生成工具。输入标题和正文，用文字描述想要的风格，AI 自动设计配色、字体、版式和与主题相关的图案，可导入自己的图片并在海报上拖动、缩放、旋转，最后导出 PNG。类似 Canva 的简化版海报编辑器。">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;900&family=Noto+Serif+SC:wght@400;900&family=Ma+Shan+Zheng&family=ZCOOL+KuaiLe&family=Space+Mono:wght@400;700&family=ZCOOL+XiaoWei&family=ZCOOL+QingKe+HuangYou&family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Zhi+Mang+Xing&family=Playfair+Display:wght@400;900&family=Bebas+Neue&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f2f5;--card:#fff;--tx:#20212a;--mut:#6b6e7c;--bd:#d9dbe3;--btn:#242638;--btx:#fff;--sec:#eceef4;--hd:#171923;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14151b;--card:#1e2029;--tx:#eceef4;--mut:#9a9eae;--bd:#363847;--btn:#6d6bf5;--btx:#fff;--sec:#2b2e3b;--hd:#0c0d12;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14151b;--card:#1e2029;--tx:#eceef4;--mut:#9a9eae;--bd:#363847;--btn:#6d6bf5;--btx:#fff;--sec:#2b2e3b;--hd:#0c0d12;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+header{padding:20px 16px;background:var(--hd);color:#fff}
+h1{font-size:22px;margin:0 0 4px}header p{margin:0;font-size:13px;color:#b9bccb}
+.lay{max-width:1100px;margin:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+@media(min-width:860px){.lay{display:grid;grid-template-columns:.9fr 1.1fr;align-items:start}.lay>section{grid-column:1}.lay>#pv{grid-column:2;grid-row:1/span 7;position:sticky;top:12px}}
+section{background:var(--card);border-radius:14px;padding:16px}
+h2{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px}
+input,textarea,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:9px;font:inherit;background:var(--card);color:var(--tx)}
+textarea{min-height:72px;resize:vertical}input[type=color]{height:42px;padding:3px}input[type=range]{padding:0}input[type=checkbox]{width:auto}
+.ck{display:flex;align-items:center;gap:8px;color:var(--tx)}
+button{border:0;border-radius:9px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer;background:var(--sec);color:var(--tx)}
+button.p{background:var(--btn);color:var(--btx)}button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.row button{flex:1;min-width:96px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12px;color:var(--mut);margin:8px 0 0}
+#st{min-height:18px}
+.pw{background:var(--sec);border-radius:11px;padding:10px}
+canvas{display:block;width:100%;max-width:520px;height:auto;margin:auto;border-radius:4px;background:#fff}
+.cg{display:flex;flex-wrap:wrap;gap:7px}.cg button{padding:7px 11px;font-weight:500;font-size:13px}.cg button.on{background:var(--btn);color:var(--btx)}.pg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pg button{padding:8px 0;font-weight:500;font-size:13px}
+#chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ch{width:54px;height:54px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer}.ch.on{border-color:#2d8cff}
+</style>
+</head>
+<body>
+<header><h1>AI 海报工作台 3.0</h1><p>描述风格，AI 设计版式、配色和图案；可加入自己的图片并自由编辑</p></header>
+<main class="lay">
+<section id="qz">
+ <h2>不知道怎么设计？让 AI 帮你想</h2>
+ <p class="hint" style="margin:0">下面的问题都可以多选，也可以跳过，只写最后的想法也行。</p>
+ <label>你想做什么海报？</label><div class="cg" id="q1"></div>
+ <label>希望给人什么感觉？</label><div class="cg" id="q2"></div>
+ <label>喜欢哪种画风？（括号里是通俗解释）</label><div class="cg" id="q3"></div>
+ <label>画面要多复杂？（单选）</label><div class="cg" id="q4"></div>
+ <label>喜欢哪些视觉元素？</label><div class="cg" id="q5"></div>
+ <label>还有什么想法？用自己的话写，不需要懂设计</label>
+ <textarea id="qt" placeholder="例如：我想做一张黑白红配色的海报，要有很多几何图形，文字很大，看起来很酷、很有艺术感。只写「我想要很酷的海报」也可以。"></textarea>
+ <div class="row"><button class="p" id="qg">整理我的想法</button><button id="qi">给我一点灵感</button></div>
+ <p class="hint" id="qs"></p>
+ <div id="kp" hidden>
+  <h2 style="margin-top:14px">这是我为你整理的设计想法</h2>
+  <p id="kplan"></p>
+  <div id="kw"></div>
+  <div class="two" style="margin-top:10px"><input id="kadd" placeholder="添加你自己的关键词"><button id="kab">添加</button></div>
+  <p class="hint">点关键词可以删除它。</p>
+  <div class="row"><button id="kre">重新整理</button><button id="kdir">换一种方向</button><button class="p" id="kok">确认，生成设计</button></div>
+ </div>
+</section>
+<section>
+ <h2>① 海报内容</h2>
+ <label>标题</label><input id="t" value="MAKE SOMETHING GREAT">
+ <label>正文</label><textarea id="b">让想象力自由生长。
+把每一个灵感，变成看得见的作品。</textarea>
+ <label>底部署名</label><input id="f" value="CREATIVE STUDIO · 2026">
+</section>
+<section>
+ <h2>② 选风格，交给 AI</h2>
+ <label>海报用途（可不选）</label><div class="cg" id="g1"></div>
+ <label>风格（点一下立即预览）</label><div class="cg" id="g2"></div>
+ <label>配色（点一下立即应用）</label><div class="cg" id="g3"></div>
+ <p class="hint">点选后再点「AI 设计」，AI 会按你的选择细化。</p>
+ <label>风格描述（越具体越贴题）</label>
+ <textarea id="sd" placeholder="可以不填，只点上面的选项。想写的话，例如：咖啡节海报，温暖复古"></textarea>
+ <label>图案要求（可选）</label><input id="dc" placeholder="例如：咖啡杯、圆形、波浪、星星">
+ <div class="row"><button class="p" id="ai">AI 设计</button><button id="rs">换一版</button><button id="rd">随机风格</button></div>
+ <p class="hint" id="st"></p>
+</section>
+<section>
+ <h2>AI 插画：生成复杂图案</h2>
+ <label>想画什么（可留空，AI 会按标题和风格自己构思）</label>
+ <textarea id="ia" placeholder="例如：一杯冒着热气的拿铁，周围是咖啡豆和秋天落叶"></textarea>
+ <div class="row"><button class="p" id="ig">AI 生成插画</button><button id="ih">不会写？帮我想</button></div>
+ <p class="hint" id="st2">建议先点上面的「AI 设计」定好配色，再生成插画，两者会更协调。</p>
+</section>
+<section id="pv">
+ <h2>③ 预览</h2>
+ <div class="pw"><canvas id="cv" width="1080" height="1350"></canvas></div>
+ <div class="row"><button class="p" id="sv">保存高清 PNG</button></div>
+</section>
+<section>
+ <h2>④ 插入图片（可选）</h2>
+ <input type="file" id="fi" accept="image/*" multiple>
+ <div id="chips"></div>
+ <p class="hint">在预览里：拖动图片移动，拖右下角圆点缩放，拖上方圆点旋转。</p>
+ <div id="lc" hidden>
+  <label>大小</label><input type="range" id="lw" min="4" max="200">
+  <label>旋转</label><input type="range" id="lr" min="0" max="360">
+  <label>透明度</label><input type="range" id="lo" min="10" max="100">
+  <label>形状</label><select id="ls"><option value="rect">原图</option><option value="round">圆角</option><option value="circle">圆形</option></select>
+  <label class="ck"><input type="checkbox" id="lb">白边 + 阴影</label>
+  <label class="ck"><input type="checkbox" id="lt">显示在文字上方</label>
+  <div class="row"><button id="lm">居中</button><button id="lf">置顶</button><button id="ld">删除</button></div>
+ </div>
+</section>
+<section>
+ <h2>⑤ 微调</h2>
+ <label>画面比例</label><select id="ratio"><option value="poster">竖版海报 4:5</option><option value="square">正方形 1:1</option><option value="story">手机壁纸 9:16</option><option value="land">横版 16:9</option></select>
+ <div class="two"><div><label>背景色</label><input type="color" id="bg"></div><div><label>文字色</label><input type="color" id="fg"></div></div>
+ <div class="two"><div><label>装饰色</label><input type="color" id="ac"></div><div><label>字体</label><select id="font"><option value="sans">现代黑体</option><option value="serif">宋体</option><option value="xiaowei">纤细宋体</option><option value="huangyou">粗圆趣味体</option><option value="round">圆润可爱</option><option value="brush">毛笔楷书</option><option value="cao">飘逸草书</option><option value="zhi">狂放毛笔</option><option value="long">手写体</option><option value="mono">等宽科技</option><option value="playfair">英文优雅衬线</option><option value="bebas">英文紧凑粗体</option><option value="pacifico">英文手写</option></select></div></div>
+ <label>文字位置（点一下）</label><div class="pg" id="pg"></div>
+ <label>上下位置</label><input type="range" id="ty" min="8" max="70" value="38">
+ <label>文字栏宽度（调窄可做成侧边竖排版式）</label><input type="range" id="wd" min="50" max="100" value="100">
+ <label>标题大小</label><input type="range" id="sz" min="45" max="150" value="94">
+ <label>装饰数量</label><input type="range" id="am" min="1" max="18" value="8">
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d'),on=(i,e,f)=>$(i).addEventListener(e,f),st=t=>$('st').textContent=t;
+const FN={sans:'"Noto Sans SC"',serif:'"Noto Serif SC"',mono:'"Space Mono","Noto Sans SC"',brush:'"Ma Shan Zheng"',round:'"ZCOOL KuaiLe"',xiaowei:'"ZCOOL XiaoWei"',huangyou:'"ZCOOL QingKe HuangYou"',cao:'"Liu Jian Mao Cao"',long:'"Long Cang"',zhi:'"Zhi Mang Xing"',playfair:'"Playfair Display","Noto Serif SC"',bebas:'"Bebas Neue","Noto Sans SC"',pacifico:'"Pacifico","Noto Sans SC"'},
+TW={sans:900,serif:900,mono:700,brush:400,round:400,xiaowei:400,huangyou:400,cao:400,long:400,zhi:400,playfair:900,bebas:400,pacifico:400},
+SZ={poster:[1080,1350],square:[1080,1080],story:[1080,1920],land:[1600,900]},
+D={bg:['solid','#f2eee5','#f2eee5',0],fg:'#171717',ac:'#df4938',ac2:'#171717',font:'sans',al:'left',ty:.38,ts:1,up:0,k:'',d:[],gl:[],gn:0,pat:'none',frame:0,pan:['none','#ffffff','#111111'],tex:'none'},
+DT=['circle','ring','star','spark','flower','wave','dots','tri','diamond','cross','heart','leaf','line','arc','stripes'],
+P={minimal:{k:'MINIMAL / 2026',up:1,d:[['circle',3,1,.9],['ring',3,1.3,.8],['tri',2,1,.9]]},
+cyber:{bg:['linear','#0b0c24','#2a1a5e',135],fg:'#f4f2ff',ac:'#ff3bd4',ac2:'#22e5ff',font:'mono',up:1,k:'SYSTEM // 02',d:[['ring',4,1.2,.7],['line',5,1.5,.8],['cross',5,.7,.9]],pat:'grid',frame:1},
+ink:{bg:['solid','#eee8d8','#eee8d8',0],fg:'#22201b',ac:'#a83b2d',ac2:'#22201b',font:'brush',al:'center',ty:.3,ts:1.2,d:[['circle',1,4,.85],['wave',3,1.6,.5],['dots',2,1,.4]],tex:'grain',k:'东方 · 意境'},
+retro:{bg:['solid','#e7d3ae','#e7d3ae',0],fg:'#493321',ac:'#b34c32',ac2:'#2f6f6a',font:'serif',al:'center',d:[['arc',3,2,.9],['star',4,1,.9],['stripes',2,1.5,.7]],tex:'grain',frame:1,k:'EST. 1976'},
+cute:{bg:['linear','#fff0f4','#ffe0ec',160],fg:'#623f58',ac:'#ef8eaf',ac2:'#ffc65c',font:'round',al:'center',d:[['flower',5,1.3,.95],['heart',4,1,.9],['circle',5,.5,.8]],gl:['🌸','✨','🍓'],gn:5,pan:['card','#ffffff','#623f58']},
+editorial:{bg:['solid','#f4f1eb','#f4f1eb',0],ac:'#c82f29',font:'serif',ty:.45,ts:1.15,up:1,d:[['circle',1,3.5,.95],['line',2,1.5,.9]],frame:1,k:'VISUAL JOURNAL'},
+nature:{bg:['linear','#e6eadc','#cfe0bf',170],fg:'#263c2b',ac:'#6f9a52',ac2:'#e0a458',font:'serif',d:[['leaf',9,1.4,.85],['circle',3,1,.5]],gl:['🌿','🍃'],gn:4,k:'NATURE / FRESH'},
+dream:{bg:['linear','#e8e2ff','#b9a5e9',140],fg:'#35265c',ac:'#a57bea',ac2:'#ff9ccd',font:'round',al:'center',d:[['circle',7,1.8,.35],['spark',7,1,.9],['ring',3,1.5,.5]],k:'DREAMY'},
+pop:{bg:['solid','#ffd23f','#ffd23f',0],ac:'#ee4266',ac2:'#3bceac',up:1,ts:1.2,d:[['circle',3,1.8,1],['tri',3,1.6,1],['cross',4,1,1],['stripes',2,1.5,1]],pat:'dots',frame:1,k:'POP!'},
+night:{bg:['radial','#1c1a2e','#07060d',0],fg:'#f5e6c4',ac:'#d4a94f',ac2:'#8b6f2a',font:'serif',al:'center',ty:.4,d:[['star',9,.8,.9],['ring',2,2,.5]],frame:1,k:'LUXURY'},
+ocean:{bg:['linear','#d8f1f6','#6cc3d5',180],fg:'#0b3a4a',ac:'#0f7a99',ac2:'#ffffff',d:[['wave',6,2,.6],['circle',6,.6,.5]],gl:['🌊','🐚'],gn:3,k:'OCEAN'},
+sunset:{bg:['linear','#ff9a62','#7a2e7d',165],fg:'#fff7ec',ac:'#ffd166',ac2:'#ff5d73',ty:.5,d:[['arc',2,3,.9],['circle',3,1.2,.5],['wave',3,1.8,.4]],k:'GOLDEN HOUR'}},
+KW=[[/赛博|科技|未来|霓虹|代码|机甲/,'cyber'],[/水墨|国风|中国|东方|书法|古风/,'ink'],[/复古|怀旧|老式|咖啡/,'retro'],[/可爱|甜|少女|童|粉/,'cute'],[/杂志|编辑|时尚|高级/,'editorial'],[/自然|植物|森林|清新|绿/,'nature'],[/梦幻|渐变|梦|紫/,'dream'],[/波普|活力|鲜艳|潮|街头|撞色/,'pop'],[/奢华|黑金|夜|典雅|晚宴/,'night'],[/海|蓝|夏|冰/,'ocean'],[/日落|黄昏|夕阳|橙|暖/,'sunset']],
+DK=[[/圆|泡泡/,'circle'],[/环|圈/,'ring'],[/星/,'star'],[/闪|光/,'spark'],[/波|水/,'wave'],[/花/,'flower'],[/心/,'heart'],[/叶|植物/,'leaf'],[/三角/,'tri'],[/菱|钻/,'diamond'],[/点/,'dots'],[/条纹/,'stripes']];
+const hx=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,num=(v,a,b,d)=>isFinite(+v)&&v!==''&&v!==null?Math.min(b,Math.max(a,+v)):d,arr=v=>Array.isArray(v)?v:[],
+rnd=()=>Math.floor(Math.random()*1e9),mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function clean(o){o=o&&typeof o==='object'?o:{};const b=arr(o.bg),p=arr(o.pan);
+return{bg:[['solid','linear','radial'].includes(b[0])?b[0]:'solid',hx(b[1],D.bg[1]),hx(b[2],hx(b[1],D.bg[1])),num(b[3],0,360,135)],fg:hx(o.fg,D.fg),ac:hx(o.ac,D.ac),ac2:hx(o.ac2,D.ac2),
+font:FN.hasOwnProperty(o.font)?o.font:'sans',al:['left','center','right'].includes(o.al)?o.al:'left',ty:num(o.ty,.08,.7,.38),wd:num(o.wd,.5,1,1),ts:num(o.ts,.6,1.6,1),up:o.up?1:0,k:String(o.k||'').slice(0,40),
+d:arr(o.d).filter(a=>Array.isArray(a)&&DT.includes(a[0])).slice(0,6).map(a=>[a[0],num(a[1],1,14,4),num(a[2],.3,4,1),num(a[3],.1,1,.8)]),
+gl:arr(o.gl).map(s=>String(s).slice(0,4)).slice(0,5),gn:num(o.gn,0,12,0),pat:['none','grid','dots','lines','checker'].includes(o.pat)?o.pat:'none',frame:o.frame?1:0,
+pan:[['none','card','band'].includes(p[0])?p[0]:'none',hx(p[1],'#ffffff'),hx(p[2],'#111111')],tex:o.tex==='grain'?'grain':'none'}}
+let S=clean(P.minimal),seed=rnd(),layers=[],sel=null,drag=null,ft;
+
+function sh(t,r,c,c2){g.fillStyle=g.strokeStyle=c;g.lineWidth=Math.max(3,r*.12);g.lineCap='round';g.beginPath();
+switch(t){
+case'circle':g.arc(0,0,r,0,7);g.fill();break;
+case'ring':g.arc(0,0,r,0,7);g.stroke();break;
+case'star':case'spark':{const n=t==='star'?5:4,k=t==='star'?.45:.2;for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,q=i%2?r*k:r;g[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}g.closePath();g.fill();break}
+case'flower':for(let j=0;j<6;j++){const a=j*Math.PI/3;g.beginPath();g.ellipse(Math.cos(a)*r*.5,Math.sin(a)*r*.5,r*.5,r*.24,a,0,7);g.fill()}g.beginPath();g.fillStyle=c2;g.arc(0,0,r*.2,0,7);g.fill();break;
+case'wave':g.moveTo(-r*1.5,0);for(let i=1;i<=24;i++)g.lineTo(-r*1.5+i*r/8,Math.sin(i/2)*r*.3);g.stroke();break;
+case'dots':for(let i=0;i<9;i++){const X=(i%3-1)*r*.5,Y=((i/3|0)-1)*r*.5;g.moveTo(X+r*.12,Y);g.arc(X,Y,r*.12,0,7)}g.fill();break;
+case'tri':g.moveTo(0,-r);g.lineTo(r*.9,r*.7);g.lineTo(-r*.9,r*.7);g.closePath();g.fill();break;
+case'diamond':g.moveTo(0,-r);g.lineTo(r*.7,0);g.lineTo(0,r);g.lineTo(-r*.7,0);g.closePath();g.fill();break;
+case'cross':g.moveTo(-r,0);g.lineTo(r,0);g.moveTo(0,-r);g.lineTo(0,r);g.stroke();break;
+case'heart':g.moveTo(0,r*.8);g.bezierCurveTo(-r*1.4,-r*.2,-r*.5,-r,0,-r*.3);g.bezierCurveTo(r*.5,-r,r*1.4,-r*.2,0,r*.8);g.fill();break;
+case'leaf':g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.9,r,0);g.quadraticCurveTo(0,r*.9,-r,0);g.fill();break;
+case'line':g.lineWidth=r*.22;g.moveTo(-r,r*.5);g.lineTo(r,-r*.5);g.stroke();break;
+case'arc':g.arc(0,0,r,Math.PI,0);g.fill();break;
+case'stripes':for(let i=0;i<4;i++){g.moveTo(-r,i*r*.3-r*.45);g.lineTo(r,i*r*.3-r*.45)}g.stroke();break}}
+
+function wrap(s,mw){const o=[];s.split('\n').forEach(p=>{const tk=p.match(/[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]|[^\s\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+|\s+/g)||[''];let l='';tk.forEach(t=>{if(g.measureText(l+t).width>mw&&l.trim()){o.push(l.trimEnd());l=t.trimStart()}else l+=t});o.push(l.trimEnd())});return o}
+const dim=l=>{const w=l.fw*cv.width;return{w,h:l.sh==='circle'?w:w/l.ar}};
+function drawL(l){const{w,h}=dim(l);g.save();g.translate(l.fx*cv.width,l.fy*cv.height);g.rotate(l.rot);g.globalAlpha=l.op;
+const path=(a,b,c,d)=>{g.beginPath();l.sh==='circle'?g.ellipse(0,0,c/2,d/2,0,0,7):l.sh==='round'?g.roundRect(a,b,c,d,Math.min(c,d)*.14):g.rect(a,b,c,d)},bd=l.bd?w*.035:0;
+if(bd){g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=w*.06;g.shadowOffsetY=w*.02;g.fillStyle='#fff';path(-w/2-bd,-h/2-bd,w+2*bd,h+2*bd);g.fill();g.restore()}
+path(-w/2,-h/2,w,h);g.clip();const im=l.img,iw=im.naturalWidth,ih=im.naturalHeight;
+if(l.sh==='circle'){const s=Math.min(iw,ih);g.drawImage(im,(iw-s)/2,(ih-s)/2,s,s,-w/2,-h/2,w,h)}else g.drawImage(im,-w/2,-h/2,w,h);g.restore()}
+function ov(){const W=cv.width,k=W/cv.getBoundingClientRect().width,{w,h}=dim(sel);g.save();g.translate(sel.fx*W,sel.fy*cv.height);g.rotate(sel.rot);g.strokeStyle='#2d8cff';g.fillStyle='#fff';g.lineWidth=2.5*k;g.setLineDash([9*k,6*k]);g.strokeRect(-w/2,-h/2,w,h);g.setLineDash([]);g.beginPath();g.moveTo(0,-h/2);g.lineTo(0,-h/2-34*k);g.stroke();[[w/2,h/2],[0,-h/2-34*k]].forEach(([a,b])=>{g.beginPath();g.arc(a,b,11*k,0,7);g.fill();g.stroke()});g.restore()}
+
+function text(){const W=cv.width,H=cv.height,u=Math.min(W,H*.8)/1080,m=W*.09,f=S.font,fam=(DEC.includes(f)?FN.sans:FN[f])+',sans-serif',tfam=FN[f]+',sans-serif',pn=S.pan[0]!=='none',tc=pn?S.pan[2]:S.fg,al=S.al,ax=al==='left'?m:al==='right'?W-m:W/2,tw=(W-2*m-(S.pan[0]==='card'?m*.6:0))*S.wd;
+let T=$('t').value||'你的标题';if(S.up)T=T.toUpperCase();g.textAlign=al;g.textBaseline='top';
+let ts=$('sz').value*u*S.ts,tl;for(let i=0;i<9;i++){g.font=`${TW[f]} ${ts}px ${tfam}`;tl=wrap(T,tw);if(tl.length<=(W>H?2:4)||ts<34)break;ts*=.88}
+const bs=Math.max(22,31*u),ks=Math.max(16,22*u),tlh=ts*1.18,blh=bs*1.6;g.font=`400 ${bs}px ${fam}`;const bl=wrap($('b').value,tw),hh=(S.k?ks*2.2:0)+tl.length*tlh+ts*.5+bl.length*blh;
+let y=Math.max(Math.min(S.ty*H,H-m*2.4-hh),m*1.2);
+if(pn){g.save();g.globalAlpha=.94;g.fillStyle=S.pan[1];g.beginPath();S.pan[0]==='card'?g.roundRect(al==='left'?m*.5:al==='right'?W-m*.5-tw-m:(W-tw-m)/2,y-m*.5,tw+m,hh+m,m*.3):g.rect(0,y-m*.5,W,hh+m);g.fill();g.restore()}
+if(S.k){g.font=`700 ${ks}px ${fam}`;g.fillStyle=pn?tc:S.ac;g.fillText(S.k,ax,y);y+=ks*2.2}
+g.font=`${TW[f]} ${ts}px ${tfam}`;g.fillStyle=tc;tl.forEach((l,i)=>g.fillText(l,ax,y+i*tlh));y+=tl.length*tlh;
+const bw=Math.min(W*.16,120);g.fillStyle=S.ac;g.fillRect(al==='left'?ax:al==='right'?ax-bw:ax-bw/2,y+ts*.12,bw,Math.max(6,9*u));y+=ts*.5;
+g.font=`400 ${bs}px ${fam}`;g.fillStyle=tc;bl.forEach((l,i)=>g.fillText(l,ax,y+i*blh));
+g.font=`400 ${Math.max(16,21*u)}px ${fam}`;g.fillStyle=S.fg;g.globalAlpha=.75;g.textAlign=al;g.fillText($('f').value,ax,H-m*1.15);g.globalAlpha=.3;g.fillRect(m,H-m*1.4,W-2*m,2);g.globalAlpha=1}
+
+function draw(){const[Wn,Hn]=SZ[$('ratio').value];if(cv.width!==Wn||cv.height!==Hn){cv.width=Wn;cv.height=Hn}
+const W=cv.width,H=cv.height,b=S.bg,R=mul(seed),amt=$('am').value/8;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,W,H);
+if(b[0]==='solid')g.fillStyle=b[1];else if(b[0]==='radial'){const r=g.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);r.addColorStop(0,b[1]);r.addColorStop(1,b[2]);g.fillStyle=r}
+else{const a=b[3]*Math.PI/180,L=Math.abs(W*Math.cos(a))+Math.abs(H*Math.sin(a)),c=Math.cos(a)*L/2,s=Math.sin(a)*L/2,r=g.createLinearGradient(W/2-c,H/2-s,W/2+c,H/2+s);r.addColorStop(0,b[1]);r.addColorStop(1,b[2]);g.fillStyle=r}
+g.fillRect(0,0,W,H);
+if(S.pat!=='none'){g.save();g.globalAlpha=.15;g.strokeStyle=g.fillStyle=S.ac;g.lineWidth=2;const s=W/18;g.beginPath();
+if(S.pat==='grid'){for(let X=0;X<=W;X+=s){g.moveTo(X,0);g.lineTo(X,H)}for(let Y=0;Y<=H;Y+=s){g.moveTo(0,Y);g.lineTo(W,Y)}g.stroke()}
+else if(S.pat==='dots'){for(let X=s/2;X<W;X+=s)for(let Y=s/2;Y<H;Y+=s){g.moveTo(X+s*.08,Y);g.arc(X,Y,s*.08,0,7)}g.fill()}
+else if(S.pat==='lines'){for(let k=-H;k<W;k+=s*.6){g.moveTo(k,0);g.lineTo(k+H,H)}g.stroke()}
+else{for(let i=0;i*s<W;i++)for(let j=0;j*s<H;j++)if((i+j)%2)g.fillRect(i*s,j*s,s,s)}g.restore()}
+if(S.tex==='grain'){g.save();g.globalAlpha=.07;g.fillStyle='#000';const q=mul(7);for(let i=0;i<W*H/260;i++)g.fillRect(q()*W,q()*H,2,2);g.restore()}
+S.d.forEach(([t,n,s,o],j)=>{const c=Math.max(1,Math.round(n*amt));for(let i=0;i<c;i++){g.save();g.globalAlpha=o*(.6+R()*.4);g.translate(R()*W,R()*H);g.rotate(R()*6.28);sh(t,W*.05*s*(.6+R()*.8),(i+j)%2?S.ac2:S.ac,S.ac2);g.restore()}});
+if(S.gl.length)for(let i=0;i<S.gn;i++){g.save();g.translate(R()*W,R()*H);g.rotate((R()-.5)*.8);g.font=`${W*.07*(.7+R()*.9)}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(S.gl[i%S.gl.length],0,0);g.restore()}
+if(S.frame){g.save();g.globalAlpha=.7;g.strokeStyle=S.fg;g.lineWidth=W*.004;g.strokeRect(W*.035,W*.035,W*.93,H-W*.07);g.restore()}
+layers.filter(l=>!l.top).forEach(drawL);text();layers.filter(l=>l.top).forEach(drawL);if(sel)ov()}
+function go(){draw();clearTimeout(ft);ft=setTimeout(()=>{const s=$('t').value+$('b').value+$('f').value+S.k,F=FN[S.font];Promise.all([document.fonts.load(`${TW[S.font]} 40px ${F}`,s),document.fonts.load(`400 30px ${F}`,s)]).then(draw).catch(()=>{})},150)}
+function inputs(){$('ty').value=Math.round(S.ty*100);$('wd').value=Math.round(S.wd*100);$('bg').value=S.bg[1];$('fg').value=S.fg;$('ac').value=S.ac;$('font').value=S.font}
+
+const pick=s=>(KW.find(([r])=>r.test(s))||[0,'minimal'])[1];
+function local(){const dc=$('dc').value;S=clean(P[pick($('sd').value+' '+dc)]);const f=DK.filter(([r])=>r.test(dc)).map(a=>[a[1],4,1,.85]);if(f.length)S.d=f.slice(0,5);seed=rnd()}
+function prompt(){return`你是顶级海报设计师。按用户需求设计一张海报的视觉方案，只输出一个 JSON 对象，不要解释、不要代码围栏。
+标题：${$('t').value}
+正文：${$('b').value.slice(0,160)}
+风格描述：${$('sd').value||'未填写，请根据标题和正文自行判断'}
+图案要求：${$('dc').value||'无，由你决定'}
+用途：${pref.use||'未指定'}；风格偏好：${pref.sty||'未指定'}；配色偏好：${pref.col||'未指定'}
+画面：${$('ratio').selectedOptions[0].text}　随机数：${Math.random().toFixed(4)}
+JSON 字段：{"bg":["solid|linear|radial","#底色1","#底色2",角度0-360],"fg":"#文字色","ac":"#主装饰色","ac2":"#副装饰色","font":"sans|serif|xiaowei|huangyou|round|brush|cao|zhi|long|mono|playfair|bebas|pacifico","al":"left|center|right","ty":文字起始高度0.08-0.7,"wd":文字栏宽度0.5-1,"ts":标题缩放0.6-1.6,"up":英文标题是否大写0或1,"k":"标题上方的一行小字(与主题相关,不超过24字)","d":[["circle|ring|star|spark|flower|wave|dots|tri|diamond|cross|heart|leaf|line|arc|stripes",数量1-14,大小0.4-4,透明度0.1-1],最多5项],"gl":["最多4个与主题直接相关的emoji或符号"],"gn":0-10,"pat":"none|grid|dots|lines|checker","frame":0或1,"pan":["none|card|band","#文字底板色","#底板上的文字色"],"tex":"none|grain"}
+要求：1)图案和emoji必须贴合描述与标题的主题和氛围，与主题无关的元素不要出现。不要擅自加入树木、植物、叶子、素描线条等描述里没有提到的元素；gl 只在确实贴题时才给，否则留空数组；2)颜色一律用 #rrggbb，文字与背景或底板的对比必须清晰；3)每次换不同的版式（文字位置 al/ty/wd 要有变化，可靠上、靠下、靠侧、窄栏）、配色和字体，避免千篇一律。`}
+on('ai','click',async()=>{const b=$('ai');b.disabled=true;st('AI 正在设计…');let o=null;
+try{const s=window.claude&&window.claude.use?await window.claude.use('sample'):null;if(!s)throw 0;o=await s.json(prompt(),{cache:false})}catch(e){}
+if(o&&typeof o==='object'){seed=rnd();S=clean(o);fit(S);st('设计完成。不满意可点「换一版」，也可以在下方微调。')}else{local();st('AI 暂时不可用，已用本地风格库生成。')}
+b.disabled=false;inputs();go()});
+on('rs','click',()=>{seed=rnd();go()});
+on('rd','click',()=>{const k=Object.keys(P);S=clean(P[k[Math.floor(Math.random()*k.length)]]);seed=rnd();inputs();st('已随机选择一种风格');go()});
+['t','b','f'].forEach(i=>on(i,'input',go));['ratio','sz','am'].forEach(i=>on(i,'input',draw));
+['bg','fg','ac'].forEach(i=>on(i,'input',()=>{const v=$(i).value;if(i==='bg'){S.bg[1]=v;if(S.bg[0]==='solid')S.bg[2]=v}else S[i]=v;draw()}));
+on('font','change',()=>{S.font=$('font').value;go()});
+
+function chips(){$('chips').replaceChildren(...layers.map(l=>{const i=new Image();i.src=l.u;i.className='ch'+(l===sel?' on':'');i.onclick=()=>{sel=l;chips();sync();draw()};return i}));cv.style.touchAction=layers.length?'none':'auto'}
+function sync(){$('lc').hidden=!sel;if(!sel)return;$('lw').value=sel.fw*100;$('lr').value=((sel.rot*180/Math.PI)%360+360)%360;$('lo').value=sel.op*100;$('ls').value=sel.sh;$('lb').checked=!!sel.bd;$('lt').checked=!!sel.top}
+on('fi','change',e=>{[...e.target.files].slice(0,Math.max(0,12-layers.length)).forEach(f=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const l={img:im,u,ar:im.naturalWidth/im.naturalHeight,fx:.5,fy:.32,fw:.42,rot:0,op:1,sh:'rect',bd:0,top:0};layers.push(l);sel=l;chips();sync();draw()};im.src=u});e.target.value=''});
+[['lw',v=>sel.fw=v/100],['lr',v=>sel.rot=v*Math.PI/180],['lo',v=>sel.op=v/100]].forEach(([i,f])=>on(i,'input',()=>{if(sel){f(+$(i).value);draw()}}));
+on('ls','change',()=>{if(sel){sel.sh=$('ls').value;draw()}});on('lb','change',()=>{if(sel){sel.bd=$('lb').checked?1:0;draw()}});on('lt','change',()=>{if(sel){sel.top=$('lt').checked?1:0;draw()}});
+on('lm','click',()=>{if(sel){sel.fx=.5;sel.fy=.5;draw()}});
+on('lf','click',()=>{if(sel){layers.push(layers.splice(layers.indexOf(sel),1)[0]);draw()}});
+on('ld','click',()=>{if(!sel)return;URL.revokeObjectURL(sel.u);layers.splice(layers.indexOf(sel),1);sel=null;chips();sync();draw()});
+
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]},
+loc=(l,p)=>{const{w,h}=dim(l),dx=p[0]-l.fx*cv.width,dy=p[1]-l.fy*cv.height,c=Math.cos(-l.rot),s=Math.sin(-l.rot);return[dx*c-dy*s,dx*s+dy*c,w,h]};
+cv.onpointerdown=e=>{const p=pt(e),k=cv.width/cv.getBoundingClientRect().width;drag=null;
+if(sel){const[a,b,w,h]=loc(sel,p),hr=22*k;if(Math.hypot(a-w/2,b-h/2)<hr)drag={m:'s',w0:sel.fw,d0:Math.hypot(a,b)};else if(Math.hypot(a,b+h/2+34*k)<hr)drag={m:'r'}}
+if(!drag){let hit=null;for(let i=layers.length-1;i>=0;i--){const[a,b,w,h]=loc(layers[i],p);if(Math.abs(a)<=w/2&&Math.abs(b)<=h/2){hit=layers[i];break}}
+const ch=hit!==sel;sel=hit;if(hit)drag={m:'m',ox:hit.fx-p[0]/cv.width,oy:hit.fy-p[1]/cv.height};if(ch)chips();sync()}
+if(drag){cv.setPointerCapture(e.pointerId);e.preventDefault()}draw()};
+cv.onpointermove=e=>{if(!drag||!sel)return;const p=pt(e),W=cv.width,H=cv.height;
+if(drag.m==='m'){sel.fx=p[0]/W+drag.ox;sel.fy=p[1]/H+drag.oy}
+else if(drag.m==='s'){const[a,b]=loc(sel,p);sel.fw=Math.max(.04,Math.min(2,drag.w0*Math.hypot(a,b)/drag.d0))}
+else sel.rot=Math.atan2(p[1]-sel.fy*H,p[0]-sel.fx*W)+Math.PI/2;
+sync();draw()};
+cv.onpointerup=cv.onpointercancel=()=>{drag=null};
+
+on('sv','click',async()=>{const s0=sel;sel=null;draw();const b=await new Promise(r=>cv.toBlob(r,'image/png'));sel=s0;draw();
+let d=null;try{d=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
+if(d){try{await d.save({filename:'poster.png',data:b});st('已保存 PNG');return}catch(e){if(!['unavailable','host_unavailable'].includes(e&&e.code)){st('未保存');return}}}
+const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='poster.png';a.click();st('如果没有反应，请长按预览图保存')});
+
+const st2=t=>$('st2').textContent=t;
+async function smp(){try{return window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){return null}}
+function cleanSvg(t){const m=String(t).match(/<svg[\s\S]*<\/svg>/i);if(!m)return null;
+const d=new DOMParser().parseFromString(m[0].replace(/&(?!#?\w+;)/g,'&amp;'),'image/svg+xml'),r=d.documentElement;if(r.nodeName!=='svg'||d.querySelector('parsererror'))return null;
+d.querySelectorAll('script,foreignObject,iframe,object,embed,audio,video,a').forEach(n=>n.remove());
+d.querySelectorAll('*').forEach(n=>[...n.attributes].forEach(a=>{if(/^on/i.test(a.name)||(/href$/i.test(a.name)&&!a.value.trim().startsWith('#')))n.removeAttribute(a.name)}));
+let v=(r.getAttribute('viewBox')||'0 0 800 800').trim().split(/[\s,]+/).map(Number);if(v.length!==4||v.some(isNaN)||v[2]<=0||v[3]<=0)v=[0,0,800,800];
+r.setAttribute('viewBox',v.join(' '));r.setAttribute('width',v[2]);r.setAttribute('height',v[3]);r.setAttribute('xmlns','http://www.w3.org/2000/svg');return new XMLSerializer().serializeToString(r)}
+function addSvg(s){const u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'})),im=new Image();im.onerror=()=>st2('插画加载失败，请重试');
+im.onload=()=>{const ls=cv.width>cv.height,l={img:im,u,ar:im.naturalWidth/im.naturalHeight||1,fx:ls?(S.al==='right'?.28:.72):.5+(Math.random()-.5)*.14,fy:ls?.5:(S.ty<.4?.7:.3),fw:ls?.42:.68,rot:0,op:1,sh:'rect',bd:0,top:0};if(!ls&&S.ty>=.4&&S.ty<.55){S.ty=.56;inputs()}layers.push(l);sel=l;chips();sync();draw()};im.src=u}
+on('ig','click',async()=>{const b=$('ig');b.disabled=true;st2('AI 正在绘制，约需 20–40 秒…');
+try{const s=await smp();if(!s)throw 0;const idea=$('ia').value.trim()||`与海报主题「${$('t').value}」和风格「${$('sd').value}」相符的主视觉插画，由你构思`;
+const r=await s(`你是插画师。用 SVG 画一幅精致、复杂、有设计感的矢量插画。
+主题：${idea}
+整体风格：${$('sd').value}
+配色参考：${S.ac}、${S.ac2}、${S.fg}（可延伸出更多协调的邻近色和明暗层次）
+要求：1)viewBox="0 0 800 800"，背景透明（不要整幅背景矩形）；2)构图完整，有主体、配景和细节，至少 40 个图形，善用渐变、叠层、高光和阴影，看起来精细而不是简单图标；3)不含任何文字，不要素描、线稿或涂鸦质感，用干净的扁平矢量加渐变风格；不要出现树木、植物、叶子等主题里没提到的元素；4)主体必须贴合主题，画出具体而独特的造型，不要千篇一律的模板图标；5)只输出一个 <svg>…</svg>，不要解释和代码围栏。随机数：${Math.random().toFixed(4)}（请换一种构图）`,{modelTier:'complex',cache:false});
+const v=cleanSvg(r.text);if(!v)throw 1;addSvg(v);st2('插画已加入海报，可拖动、缩放、旋转。不满意就再点一次生成。')}
+catch(e){st2(e===1?'这次没画好，请再点一次。':'AI 暂时不可用，请稍后再试。')}b.disabled=false});
+on('ih','click',async()=>{const b=$('ih');b.disabled=true;st2('AI 正在帮你想…');
+try{const s=await smp();if(!s)throw 0;const o=await s.json(`你是海报策划。用户想做海报但不太会描述需求。根据下面信息，帮他想出具体、有画面感的方案，只输出 JSON：{"style":"整体风格与配色描述，40-80字","art":"主视觉插画内容，写清主体、配景、细节、色调，50-100字"}。\n标题：${$('t').value}\n正文：${$('b').value.slice(0,160)}\n用户已有想法：${$('sd').value}；${$('ia').value}\n随机数：${Math.random().toFixed(4)}`,{cache:false});
+if(o&&o.style)$('sd').value=String(o.style).slice(0,300);if(o&&o.art)$('ia').value=String(o.art).slice(0,400);
+st2('已帮你写好，可以点「AI 设计」和「AI 生成插画」，也可以先改改。')}catch(e){st2('AI 暂时不可用，请稍后再试。')}b.disabled=false});
+const DEC=['cao','long','zhi','bebas','pacifico','huangyou'],pref={use:'',sty:'',col:''},
+USE=['活动宣传','节日祝福','产品推广','招聘招生','课程讲座','个人分享','音乐演出','美食餐饮','旅行出游'],
+STY=[['极简留白','minimal'],['杂志高级','editorial'],['赛博科技','cyber'],['国风水墨','ink'],['复古怀旧','retro'],['可爱甜美','cute'],['梦幻渐变','dream'],['波普撞色','pop'],['黑金奢华','night'],['清新自然','nature'],['海洋清凉','ocean'],['日落暖调','sunset']],
+COL=[['暖色',['#fff1de','#ffd9b0','#3a2112','#d9622b','#f0a93b']],['冷色',['#e4f3fb','#b9dcf0','#0e2a43','#1f6fb2','#48b6c9']],['黑白灰',['#f4f4f2','#dcdcd8','#161616','#161616','#8a8a8a']],['莫兰迪',['#ece4dc','#d8cfc6','#4a4440','#a8786a','#8c9a8b']],['高饱和',['#fff04a','#ffc928','#14142b','#ff3b6b','#2d6bff']],['粉彩',['#fff0f6','#e6e0ff','#4b3b63','#f59bc0','#9ad7ff']],['黑金',['#16130f','#2c2417','#f3e3b8','#d4a94f','#9a7b32']],['森系绿',['#eef3e4','#cfe0c0','#203a2a','#5f9150','#d9a441']]],
+POS=[['左上','left',.08],['中上','center',.08],['右上','right',.08],['左中','left',.38],['居中','center',.38],['右中','right',.38],['左下','left',.62],['中下','center',.62],['右下','right',.62]];
+function mkChips(id,list,k,fn){const box=$(id);list.forEach(it=>{const b=document.createElement('button'),nm=Array.isArray(it)?it[0]:it;b.textContent=nm;b.onclick=()=>{const was=pref[k]===nm;pref[k]=was?'':nm;[...box.children].forEach(c=>c.classList.toggle('on',c===b&&!was));if(!was&&fn)fn(it)};box.appendChild(b)})}
+mkChips('g1',USE,'use');
+mkChips('g2',STY,'sty',it=>{S=clean(P[it[1]]);seed=rnd();inputs();go()});
+mkChips('g3',COL,'col',it=>{const c=it[1];S.bg=['linear',c[0],c[1],160];S.fg=c[2];S.ac=c[3];S.ac2=c[4];S.pan=[S.pan[0],c[0],c[2]];inputs();draw()});
+POS.forEach(([n,a,y])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{S.al=a;S.ty=y;inputs();draw()};$('pg').appendChild(b)});
+on('ty','input',()=>{S.ty=$('ty').value/100;draw()});on('wd','input',()=>{S.wd=$('wd').value/100;draw()});
+function fit(s){const t=$('sd').value+$('dc').value+$('t').value+$('b').value+Object.values(pref).join('');if(!/叶|植物|花|草|树|林|自然|绿|春|秋|清新|森|园/.test(t)){s.d=s.d.filter(a=>!['leaf','flower'].includes(a[0]));s.gl=s.gl.filter(e=>!/[🌿🍃🌳🌲🌴🍀🌱🌾🌸🌺🌻🌼🌷🍂🍁]/u.test(e))}}
+const Q1=['活动宣传','个人作品','小红书封面','品牌宣传','音乐节海报','艺术展览','产品介绍','其他'],
+Q2=['简洁高级','科技未来','复古怀旧','活泼有趣','艺术感强','神秘暗黑','清新自然','华丽复杂','强烈视觉冲击'],
+Q3=[['瑞士国际主义（严谨网格、大量留白）','瑞士国际主义'],['包豪斯（大色块几何、不对称）','包豪斯几何艺术'],['孟菲斯（撞色、俏皮图形）','孟菲斯设计'],['赛博朋克（霓虹、暗色、科技）','赛博朋克'],['蒸汽波（粉紫渐变、复古未来）','蒸汽波'],['Y2K 千禧（闪亮、镭射、未来感）','Y2K千禧年未来主义'],['复古报纸拼贴（旧纸、剪贴）','复古报纸拼贴'],['实验编辑（超大字、错位）','实验性编辑设计'],['极繁堆叠（元素很多很满）','极繁主义元素堆叠'],['极简主义（少而精）','极简主义'],['日式平面（留白、克制）','日式平面设计'],['新国潮（东方元素现代感）','中国新国潮与现代东方美学'],['波普艺术（高饱和、网点）','波普艺术'],['故障艺术（错位、噪点）','故障艺术Glitch'],['科幻未来（金属、光线）','科幻未来主义'],['有机抽象（流动曲线）','有机抽象艺术'],['3D 立体错觉（立体几何）','3D视觉错觉与立体几何']],
+Q4=[['简单干净',2],['有一些装饰',5],['丰富多彩',8],['非常复杂',13],['极繁，元素大量堆叠',18]],
+Q5=['几何图形','抽象线条','立体图形','文字拼贴','复古印刷纹理','网格与数字','花卉与自然','不规则图案'],
+qa={q1:[],q2:[],q3:[],q4:[],q5:[]};let kw={},plan='',art='';
+function qchips(id,list,single){const box=$(id);list.forEach(it=>{const nm=Array.isArray(it)?it[0]:it,b=document.createElement('button');b.textContent=nm;b.dataset.n=nm;b.onclick=()=>{const a=qa[id],i=a.findIndex(x=>x[0]===nm);if(i>=0)a.splice(i,1);else{if(single)a.length=0;a.push([nm,Array.isArray(it)?it[1]:nm])}[...box.children].forEach(c=>c.classList.toggle('on',a.some(x=>x[0]===c.dataset.n)))};box.appendChild(b)})}
+qchips('q1',Q1);qchips('q2',Q2);qchips('q3',Q3);qchips('q4',Q4,1);qchips('q5',Q5);
+const ans=()=>`做什么海报：${qa.q1.map(x=>x[1]).join('、')||'未选'}
+感觉：${qa.q2.map(x=>x[1]).join('、')||'未选'}
+画风偏好：${qa.q3.map(x=>x[1]).join('、')||'未选'}
+复杂程度：${qa.q4[0]?qa.q4[0][0]:'由你决定'}
+喜欢的元素：${qa.q5.map(x=>x[1]).join('、')||'未选'}
+用户自己的话：${$('qt').value.trim()||'无'}
+海报标题：${$('t').value}；正文：${$('b').value.slice(0,120)}`;
+async function kwAsk(dir){const s=await smp();if(!s)throw 0;
+return await s.json(`你是耐心的设计助手，用户是完全不懂设计的普通人。根据他的选择和想法，整理出明确、具体、可执行的设计关键词，只输出 JSON。
+${ans()}
+${dir==='new'?'要求：给出和上一版明显不同的设计方向。上一版：'+JSON.stringify(kw):dir==='insp'?'用户完全没想法，请随机给出一个与众不同、有特色的设计方向，不必参考上面的选择。':'如果用户信息很少，请你主动补全成有特色的方向，不要给普通模板。'}
+JSON 格式：{"kw":{"视觉风格":[2到3个具体风格],"配色":[3到4个具体颜色，如深黑、荧光蓝],"图形元素":[3到5个具体图形],"排版":[2到3条，如超大无衬线标题、文字错位],"构图":[2到3条],"氛围":[2到3个]},"plan":"用通俗易懂的话，60到100字描述这张海报会是什么样子","art":"主视觉插画内容，写清主体、配景、色调，40到80字；用户没提到的树木植物不要加"}
+关键词必须具体，不能写「高级」「好看」「有设计感」这类模糊词。随机数：${Math.random().toFixed(4)}`,{cache:false})}
+function kwRender(){const box=$('kw');box.replaceChildren();Object.keys(kw).forEach(k=>{const row=document.createElement('div'),lb=document.createElement('label'),cg=document.createElement('div');lb.textContent=k;cg.className='cg';kw[k].forEach((w,i)=>{const b=document.createElement('button');b.textContent=w+' ✕';b.onclick=()=>{kw[k].splice(i,1);if(!kw[k].length)delete kw[k];kwRender()};cg.appendChild(b)});row.append(lb,cg);box.appendChild(row)});$('kplan').textContent=plan;$('kp').hidden=false}
+async function qgo(dir){const bs=['qg','qi','kre','kdir','kok'].map($);bs.forEach(b=>b.disabled=true);$('qs').textContent='AI 正在整理你的想法…';
+try{const o=await kwAsk(dir);if(!o||!o.kw)throw 1;kw={};Object.entries(o.kw).slice(0,8).forEach(([k,v])=>{const a=arr(v).map(x=>String(x).slice(0,24)).slice(0,6);if(a.length)kw[String(k).slice(0,8)]=a});if(!Object.keys(kw).length)throw 1;plan=String(o.plan||'').slice(0,300);art=String(o.art||'').slice(0,400);kwRender();$('qs').textContent='整理好了。可以删掉不喜欢的、添加自己的，再点「确认，生成设计」。';$('kp').scrollIntoView({behavior:'smooth'})}
+catch(e){$('qs').textContent=e===1?'这次没整理好，请再点一次。':'AI 暂时不可用，请稍后再试，或直接用下面的「风格」选项。'}
+bs.forEach(b=>b.disabled=false)}
+on('qg','click',()=>qgo(''));on('kre','click',()=>qgo(''));on('kdir','click',()=>qgo('new'));on('qi','click',()=>qgo('insp'));
+on('kab','click',()=>{const v=$('kadd').value.trim().slice(0,24);if(!v)return;(kw['自定义']=kw['自定义']||[]).push(v);$('kadd').value='';kwRender()});
+on('kok','click',()=>{$('sd').value=Object.entries(kw).map(([k,v])=>k+'：'+v.join('、')).join('；')+(plan?'。'+plan:'');$('ia').value=art;if(qa.q4[0])$('am').value=qa.q4[0][1];if(qa.q1[0])pref.use=qa.q1[0][1];$('ai').click();$('pv').scrollIntoView({behavior:'smooth'})});
+inputs();go();
+</script>
+</body>
+</html>
